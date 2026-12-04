@@ -20,7 +20,7 @@
         <div class="panel">
           <div class="panel-header d-flex justify-content-between align-items-center">
             <span>الكتب الرسمية الصادرة</span>
-            <button class="btn btn-sm btn-light" onclick="location.href='create-letter.html'"><i class="fa-solid fa-plus"></i> كتاب رسمي جديد</button>
+            <button id="newLetterBtn" class="btn btn-sm btn-light" onclick="location.href='create-letter.html'" style="display:none;"><i class="fa-solid fa-plus"></i> كتاب رسمي جديد</button>
           </div>
           <div class="panel-body">
             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -64,6 +64,8 @@
       // زر الحذف الجماعي يبان فقط لصاحب صلاحية الحذف/الأرشفة — عمود التحديد نفسه يبقى ظاهر
       // للجميع (بدون خانات فعلية لغير المخوّلين) حتى لا يختل ترتيب أعمدة الجدول
       if (CAN_DELETE) document.getElementById('deleteSelectedBtn').style.display = '';
+      // زر "كتاب رسمي جديد" يبان فقط لصاحب صلاحية الإرسال (أو المدير)
+      if (hasPermission('send')) document.getElementById('newLetterBtn').style.display = '';
       loadLetters(role);
     });
 
