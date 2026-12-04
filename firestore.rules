@@ -65,9 +65,11 @@ service cloud.firestore {
         && request.auth.uid == resource.data.toUid;
     }
 
-    // الكتب الرسمية الصادرة: نفس منطق تسجيل القراءة + أرشفة الجهة المستلمة + حذف لصاحب صلاحية حذف/أرشفة
+    // الكتب الرسمية الصادرة: القراءة لأي موظف مسجل، لكن الإنشاء (إرسال كتاب جديد) يحتاج صلاحية "ارسال"
+    // + نفس منطق تسجيل القراءة + أرشفة الجهة المستلمة + حذف لصاحب صلاحية حذف/أرشفة
     match /outgoing_letters/{id} {
-      allow read, create: if isSignedIn();
+      allow read: if isSignedIn();
+      allow create: if hasPerm('send');
       allow update: if hasPerm('deleteArchive') || isMarkingOutgoingRead() || isArchivingAsRecipient();
       allow delete: if hasPerm('deleteArchive');
     }
