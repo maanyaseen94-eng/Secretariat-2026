@@ -21,9 +21,12 @@
           <div class="panel-header">إضافة / تعديل موظف</div>
           <div class="panel-body">
             <div class="alert alert-warning py-2 px-3" style="font-size:12.5px;">
-              هذي الصفحة تتحكم بصلاحيات المستخدم داخل التطبيق فقط. إنشاء حساب الدخول نفسه (البريد وكلمة المرور)
-              لازم يصير أولاً من <strong>Firebase Console → Authentication → Users → Add user</strong>،
-              وبعدها انسخ الـ <strong>UID</strong> الظاهر جنب الحساب والصقه هنا.
+              <strong>لإضافة موظف جديد:</strong> عبّي الاسم والبريد وكلمة مرور (6 أحرف فأكثر) واترك خانة الـ UID فارغة —
+              التطبيق ينشئ حساب الدخول تلقائياً. <strong>لتعديل موظف موجود:</strong> اضغط "تعديل" من الجدول تحت واترك
+              كلمة المرور فارغة إلا إذا تريد تغييرها.
+              <span class="text-muted">(هذي الميزة تحتاج إعداد دالة Vercel مرة وحدة — شوف README.md فقرة "إدارة المستخدمين".
+              لين يصير الإعداد، تگدر لسا تنشئ الحساب يدوياً من <strong>Firebase Console → Authentication → Add user</strong>
+              وتلصق الـ UID هنا كالعادة.)</span>
             </div>
             <div class="row g-3">
               <div class="col-md-6">
@@ -31,12 +34,16 @@
                 <input type="text" class="form-control" id="fName" placeholder="مثال: سارة أحمد">
               </div>
               <div class="col-md-6">
-                <label class="form-label">البريد الالكتروني (للعرض فقط)</label>
+                <label class="form-label">البريد الالكتروني (بريد حساب الدخول)</label>
                 <input type="text" class="form-control" id="fEmail" placeholder="sara@secretariat.local">
               </div>
-              <div class="col-md-8">
-                <label class="form-label">UID (من Firebase Console)</label>
-                <input type="text" class="form-control" id="fUid" placeholder="الصق الـ UID هنا">
+              <div class="col-md-5">
+                <label class="form-label">UID (اختياري — من Firebase Console)</label>
+                <input type="text" class="form-control" id="fUid" placeholder="اتركه فارغاً لإنشاء حساب جديد تلقائياً">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">كلمة المرور</label>
+                <input type="password" class="form-control" id="fPassword" placeholder="للحساب الجديد / لتغييرها" autocomplete="new-password">
               </div>
               <div class="col-md-4">
                 <label class="form-label">الدور</label>
@@ -77,6 +84,10 @@
                   <input class="form-check-input" type="checkbox" id="pAi">
                   <label class="form-check-label" for="pAi">استخدام مولد الذكاء الاصطناعي</label>
                 </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="checkbox" id="pSend">
+                  <label class="form-check-label" for="pSend">إرسال الكتب الرسمية (إنشاء كتاب صادر جديد)</label>
+                </div>
               </div>
             </div>
             <div class="mt-3">
@@ -102,8 +113,9 @@
               </table>
             </div>
             <div class="form-text">
-              حذف مستخدم من هذا الجدول يلغي وصوله داخل التطبيق فقط. لإلغاء قدرته على تسجيل الدخول نهائياً،
-              احذف حسابه أيضاً من Firebase Console → Authentication.
+              حذف مستخدم من هذا الجدول يحذف حساب دخوله نهائياً (إذا كانت ميزة إدارة الحسابات مفعّلة) مع صلاحياته
+              داخل التطبيق. إذا ما كانت مفعّلة بعد، يلغي وصوله داخل التطبيق فقط — واحذف حسابه يدوياً من
+              Firebase Console → Authentication لو تريد توقف دخوله نهائياً.
             </div>
           </div>
         </div>
@@ -128,13 +140,14 @@
     function toggleRoleUI(){
       const isAdmin = document.getElementById('fRole').value === 'admin';
       document.getElementById('permsBox').style.opacity = isAdmin ? '.45' : '1';
-      ['pSettings','pDeleteArchive','pAi'].forEach(id => document.getElementById(id).disabled = isAdmin);
+      ['pSettings','pDeleteArchive','pAi','pSend'].forEach(id => document.getElementById(id).disabled = isAdmin);
     }
 
     function resetForm(){
       document.getElementById('fName').value = '';
       document.getElementById('fEmail').value = '';
       document.getElementById('fUid').value = '';
+      document.getElementById('fPassword').value = '';
       document.getElementById('fRole').value = 'staff';
       document.getElementById('fTitle').value = '';
       document.getElementById('fRecipients').value = '';
@@ -142,6 +155,7 @@
       document.getElementById('pSettings').checked = false;
       document.getElementById('pDeleteArchive').checked = false;
       document.getElementById('pAi').checked = false;
+      document.getElementById('pSend').checked = false;
       toggleRoleUI();
     }
 
@@ -149,6 +163,7 @@
       document.getElementById('fName').value = data.name || '';
       document.getElementById('fEmail').value = data.email || '';
       document.getElementById('fUid').value = uid;
+      document.getElementById('fPassword').value = '';
       document.getElementById('fRole').value = data.role === 'admin' ? 'admin' : 'staff';
       document.getElementById('fTitle').value = data.title || '';
       const existingRecipients = (data.recipients && data.recipients.length) ? data.recipients : (data.defaultRecipient ? [data.defaultRecipient] : []);
@@ -158,22 +173,65 @@
       document.getElementById('pSettings').checked = !!p.settings;
       document.getElementById('pDeleteArchive').checked = !!p.deleteArchive;
       document.getElementById('pAi').checked = !!p.aiGenerator;
+      document.getElementById('pSend').checked = !!p.send;
       toggleRoleUI();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    // ينادي دالة api/admin-users.js (Vercel) لإنشاء/حذف حساب أو تغيير كلمة مروره.
+    // إذا الرابط غير معدّل بعد (لسا القيمة الافتراضية placeholder)، يرجع
+    // notConfigured:true بدون ما ينادي أي شي، حتى تكدر الصفحة ترجع للسلوك
+    // القديم (يدوي عبر Firebase Console) بدون ما تنكسر
+    async function callAdminUsersApi(action, payload){
+      const endpoint = APP_CONFIG.ADMIN_USERS_ENDPOINT;
+      if (!endpoint || endpoint.includes('YOUR-VERCEL-PROJECT')) return { notConfigured: true };
+      const idToken = await CURRENT_USER.getIdToken();
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ idToken, action }, payload)),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ('فشل الطلب (كود ' + res.status + ')'));
+      return data;
+    }
+
     async function saveUser(){
-      const uid = document.getElementById('fUid').value.trim();
+      const existingUid = document.getElementById('fUid').value.trim();
       const name = document.getElementById('fName').value.trim();
-      if (!uid) return alert('لازم تحط UID الحساب (من Firebase Console) أولاً');
+      const email = document.getElementById('fEmail').value.trim();
+      const password = document.getElementById('fPassword').value;
       if (!name) return alert('اكتب اسم الموظف');
+
+      let uid = existingUid;
+      try {
+        if (!uid) {
+          // ما فيه UID = موظف جديد بالكامل: ننشئله حساب دخول عبر دالة Vercel
+          if (!email) return alert('اكتب البريد الالكتروني لإنشاء حساب الدخول');
+          if (!password || password.length < 6) return alert('حط كلمة مرور 6 أحرف فأكثر للحساب الجديد');
+          const result = await callAdminUsersApi('create', { email, password });
+          if (result.notConfigured) {
+            return alert('ميزة إنشاء الحساب مباشرة من التطبيق غير مفعّلة بعد (شوف README.md، فقرة "إدارة المستخدمين").\nلحد ما تفعّلها: أنشئ الحساب يدوياً من Firebase Console → Authentication، والصق الـ UID بخانته أعلاه وحاول "حفظ" مرة ثانية.');
+          }
+          uid = result.uid;
+        } else if (password) {
+          // فيه UID (تعديل موظف موجود) وكتب كلمة مرور جديدة = يريد يغيّرها
+          const result = await callAdminUsersApi('setPassword', { uid, password });
+          if (result.notConfigured) {
+            return alert('ميزة تغيير كلمة المرور مباشرة من التطبيق غير مفعّلة بعد. فرّغ خانة كلمة المرور واحفظ بدونها، أو غيّرها يدوياً من Firebase Console.');
+          }
+        }
+      } catch(e){
+        console.error(e);
+        return alert('تعذر إنشاء/تعديل حساب الدخول: ' + e.message);
+      }
 
       const role = document.getElementById('fRole').value;
       const recipients = document.getElementById('fRecipients').value
         .split('\n').map(s => s.trim()).filter(Boolean);
       const data = {
         name,
-        email: document.getElementById('fEmail').value.trim(),
+        email,
         role,
         title: document.getElementById('fTitle').value.trim(),
         recipients,
@@ -182,11 +240,12 @@
           settings: document.getElementById('pSettings').checked,
           deleteArchive: document.getElementById('pDeleteArchive').checked,
           aiGenerator: document.getElementById('pAi').checked,
+          send: document.getElementById('pSend').checked,
         }
       };
       try {
         await db.collection('users').doc(uid).set(data);
-        alert('تم الحفظ بنجاح');
+        alert(existingUid ? 'تم الحفظ بنجاح' : 'تم إنشاء الحساب وحفظ بياناته بنجاح');
         resetForm();
         loadUsers();
       } catch(e){
@@ -196,7 +255,16 @@
     }
 
     async function deleteUser(uid){
-      if (!confirm('حذف صلاحيات هذا المستخدم داخل التطبيق؟ (لا يحذف حساب الدخول نفسه)')) return;
+      if (!confirm('حذف هذا المستخدم؟ إذا كانت ميزة إدارة الحسابات مفعّلة، هذا يحذف حساب دخوله نهائياً ولا يرجع يكدر يدخل للتطبيق.')) return;
+      try {
+        const result = await callAdminUsersApi('delete', { uid });
+        if (result.notConfigured) {
+          alert('تم حذف صلاحياته داخل التطبيق. ملاحظة: ميزة حذف حساب الدخول مباشرة غير مفعّلة بعد — احذفه يدوياً من Firebase Console → Authentication إذا تريد توقف دخوله نهائياً.');
+        }
+      } catch(e){
+        console.error(e);
+        alert('تعذر حذف حساب الدخول (' + e.message + ') — راح نحذف صلاحياته داخل التطبيق بس. احذف حسابه يدوياً من Firebase Console لو احتجت.');
+      }
       await db.collection('users').doc(uid).delete();
       loadUsers();
     }
@@ -216,6 +284,7 @@
             u.permissions?.settings ? 'الاعدادات' : null,
             u.permissions?.deleteArchive ? 'حذف/أرشفة' : null,
             u.permissions?.aiGenerator ? 'الذكاء الاصطناعي' : null,
+            u.permissions?.send ? 'إرسال الكتب' : null,
           ].filter(Boolean).join('، ') || '— بدون صلاحيات إضافية —';
           const recipientsList = (u.recipients && u.recipients.length) ? u.recipients : (u.defaultRecipient ? [u.defaultRecipient] : []);
           const recipientsText = recipientsList.length ? recipientsList.join('<br>') : '—';
