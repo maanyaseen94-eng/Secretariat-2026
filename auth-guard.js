@@ -30,7 +30,7 @@ function logout() {
    "إدارة المستخدمين")، تُعتبر صلاحياته كلها معطّلة احتياطاً.
    ========================================================= */
 let CURRENT_ROLE = "staff";
-let CURRENT_PERMS = { settings: false, deleteArchive: false, aiGenerator: false };
+let CURRENT_PERMS = { settings: false, deleteArchive: false, aiGenerator: false, send: false };
 // بروفايل المستخدم كامل (اسم، منصب وظيفي، جهة مستلمة ثابتة لكتبه...) — يُقرأ من users/{uid}
 let CURRENT_PROFILE = null;
 
@@ -42,7 +42,7 @@ const PERMS_READY = AUTH_READY.then(async (user) => {
       CURRENT_PROFILE = data;
       CURRENT_ROLE = data.role === "admin" ? "admin" : "staff";
       CURRENT_PERMS = Object.assign(
-        { settings: false, deleteArchive: false, aiGenerator: false },
+        { settings: false, deleteArchive: false, aiGenerator: false, send: false },
         data.permissions || {}
       );
     }
