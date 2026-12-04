@@ -34,6 +34,7 @@ HTML/CSS/JS خام بدون أي Build step — نفس نمط مشاريعك ا�
        `https://api.telegram.org/bot<التوكن>/getUpdates`
        وراح تلقى `"chat":{"id": ...}` — هذا الرقم هو الـ chat_id (ممكن يكون بالسالب إذا مجموعة).
    - لمولد الذكاء الاصطناعي (اختياري): `ANTHROPIC_API_KEY`.
+   - لإدارة حسابات المستخدمين من داخل التطبيق (اختياري — شوف فقرة "إدارة المستخدمين" تحت): `FIREBASE_SERVICE_ACCOUNT_B64`.
 
    بعد إضافة أي متغير بيئة لازم تعمل **Redeploy** للمشروع من تبويب Deployments حتى تنطبق.
 
@@ -42,10 +43,34 @@ HTML/CSS/JS خام بدون أي Build step — نفس نمط مشاريعك ا�
    ```js
    UPLOAD_ENDPOINT: "https://your-project.vercel.app/api/upload-attachment",
    AI_ENDPOINT: "https://your-project.vercel.app/api/generate-letter", // إذا فعّلت مولد الذكاء الاصطناعي
+   ADMIN_USERS_ENDPOINT: "https://your-project.vercel.app/api/admin-users", // إذا فعّلت إدارة المستخدمين
    ```
    بدون إعداد `UPLOAD_ENDPOINT`، تبقى المرفقات تُحفظ بالاسم فقط بدون رابط تحميل فعلي (زي ما كانت سابقاً).
 
    > تنويه أمان: توكن بوت تيليجرام والـ API keys بيانات حساسة — لا تحطها إلا بخانة Environment Variables بـ Vercel (تنخزن مشفّرة وما تظهر بالكود المنشور للعامة). إذا صار وانكشف توكن البوت بالغلط بأي مكان، تقدر تلغيه وتنشئ وحدة جديدة له عبر أمر `/revoke` بمحادثة BotFather.
+
+6. **إدارة المستخدمين مباشرة من التطبيق (اختياري)** — بدون هذا الإعداد، صفحة "إدارة المستخدمين" تشتغل بالطريقة القديمة (تنشئ حساب الدخول يدوياً من Firebase Console وتلصق UID). بعد الإعداد، تگدر تضيف موظف جديد (بريد + كلمة مرور) أو تحذف حساب كامل مباشرة من الصفحة:
+
+   **أ) الحصول على مفتاح حساب الخدمة (Service Account Key)**
+   1. من [Firebase Console](https://console.firebase.google.com) → مشروعك → أيقونة الترس ⚙️ بجنب "Project Overview" → **Project settings**.
+   2. تبويب **Service accounts** → زر **Generate new private key** → تأكيد التحميل. راح ينزل ملف JSON لجهازك (خليه بمكان آمن، ما ترفعه لـ GitHub أبداً).
+
+   **ب) ترميزه وإضافته كمتغير بيئة**
+   هذا الملف لازم يترمّز Base64 (سطر وحدة) قبل ما تحطه بـ Vercel، لأنه نفسه فيه أسطر جديدة تسبب مشاكل. من جهازك افتح Terminal (أو PowerShell بويندوز) بنفس مجلد الملف المحمّل وشغّل:
+   ```bash
+   # ماك / لينكس
+   base64 -i your-service-account-file.json | tr -d '\n' | pbcopy   # (أو احذف | pbcopy وانسخ الناتج يدوياً)
+   ```
+   ```powershell
+   # ويندوز (PowerShell)
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("your-service-account-file.json")) | Set-Clipboard
+   ```
+   الناتج صار بالحافظة (Clipboard) — الصقه كقيمة متغير البيئة `FIREBASE_SERVICE_ACCOUNT_B64` بـ Vercel (Settings → Environment Variables)، ثم **Redeploy**.
+
+   **ج) الربط بالتطبيق**
+   حدّث `ADMIN_USERS_ENDPOINT` بملف `firebase-config.js` برابط الدالة (نفس مشروع Vercel، `/api/admin-users`) متل باقي الروابط أعلاه.
+
+   > تنويه أمان: مفتاح حساب الخدمة هذا يعطي صلاحيات كاملة على كل حسابات وبيانات مشروع Firebase تبعك — لا تحطه أبداً بأي كود ينشر للعامة (GitHub، أو كود يشتغل بالمتصفح)، خليه فقط بخانة Environment Variables المشفّرة بـ Vercel. إذا صار وانكشف بالغلط، احذفه فوراً من Firebase Console (نفس تبويب Service accounts) وأنشئ مفتاح جديد.
 
 ## بنية المشروع
 
@@ -67,7 +92,8 @@ firestore.rules        قواعد أمان أساسية لـ Firestore
 api/generate-letter.js     دالة Vercel لتوليد الكتب عبر Claude API
 api/upload-attachment.js   دالة Vercel لرفع مرفق للكتب عبر بوت تيليجرام
 api/download-attachment.js دالة Vercel لتحميل مرفق سابق عبر بوت تيليجرام
-package.json               اعتماديات دوال Vercel (formidable + @anthropic-ai/sdk)
+api/admin-users.js         دالة Vercel لإنشاء/حذف حسابات المستخدمين وتغيير كلمة المرور (Firebase Admin SDK)
+package.json               اعتماديات دوال Vercel (formidable + @anthropic-ai/sdk + firebase-admin)
 ```
 
 ## مجموعات Firestore المتوقعة
