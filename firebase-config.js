@@ -28,6 +28,13 @@ const APP_CONFIG = {
   // نقطة نهاية رفع المرفقات (نفس مشروع Vercel، عبر بوت تيليجرام بدل Firebase Storage)
   // شوف ملف api/upload-attachment.js وتعليمات الإعداد بـ README.md، فقرة "رفع المرفقات"
   UPLOAD_ENDPOINT: "https://YOUR-VERCEL-PROJECT.vercel.app/api/upload-attachment",
+
+  // نقطة نهاية إدارة حسابات المستخدمين (إنشاء/حذف/تغيير كلمة مرور من صفحة
+  // "إدارة المستخدمين" مباشرة، بدون فتح Firebase Console). اختياري: بدونه
+  // تبقى صفحة إدارة المستخدمين تشتغل متل السابق (تنشئ الحساب يدوياً من
+  // Firebase Console وتلصق UID). شوف ملف api/admin-users.js وتعليمات
+  // الإعداد بـ README.md، فقرة "إدارة المستخدمين"
+  ADMIN_USERS_ENDPOINT: "https://YOUR-VERCEL-PROJECT.vercel.app/api/admin-users",
 };
 
 const DEFAULT_OFFICE = {
